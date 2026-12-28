@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage>
+  <Components>
+    <RuntimeRequirements OS="Win64" Platform="Revit" SeriesMin="R@VERSION@" SeriesMax="R@VERSION@" />
+    <ComponentEntry AppName="ArchRevit" Version="1.0.0" ModuleName="./Contents/ArchRevit.addin" LoadOnCommandInvocation="False" LoadOnRevitStartup="True" />
+  </Components>
+</ApplicationPackage>

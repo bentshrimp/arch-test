@@ -1,0 +1,9 @@
+<Project>
+  <!-- Revit 버전. 2026 파일이면 -p:RevitVersion=2026 -->
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2027</RevitVersion>
+    <RevitFramework Condition="'$(RevitVersion)' == '2026'">net8.0-windows</RevitFramework>
+    <RevitFramework Condition="'$(RevitVersion)' == '2027'">net10.0-windows</RevitFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>
