@@ -3,11 +3,14 @@ name: 모델 합치기
 # GitHub의 병합은 IFC를 글자로 합쳐서, 서로 다른 창을 고친 PR끼리도 충돌한다.
 # main이나 PR이 바뀔 때마다 객체 단위로 먼저 합쳐 PR 브랜치에 올려 둔다.
 on:
+  # main에 올라오면 열린 PR 전부, 다른 브랜치에 올라오면 그 브랜치의 PR만 합친다.
   push:
-    branches: [main]
-  # 충돌한 PR에서는 pull_request가 돌지 않는다. pull_request_target은 main의 코드로 돌고, PR의 코드는 실행하지 않는다.
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+    branches: ['**']
+  # 충돌한 PR에서는 pull_request가 돌지 않고, pull_request_target은 공개 저장소에서 기본으로 막혀 있다(2026-12-02부터).
+  # 그래서 오래된 브랜치로 새로 연 PR은 15분마다 찾아서 합친다.
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,28 +18,45 @@ permissions:
   actions: write
 
 concurrency:
-  group: merge-models-${{ github.event.pull_request.number || 'main' }}
+  group: merge-models-${{ github.ref }}
 
 jobs:
   merge:
     name: 객체 단위로 합치기
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: 합칠 PR 찾기
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULLS: repos/${{ github.repository }}/pulls
+        run: |
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            found=$(gh api "$PULLS?state=open&base=main&per_page=1" --jq '.[0].number // empty')
+          else
+            found=$(gh api -X GET "$PULLS" -f state=open -f base=main -f "head=$GITHUB_REPOSITORY_OWNER:$GITHUB_REF_NAME" --jq '.[0].number // empty')
+            echo "only=$found" >> "$GITHUB_OUTPUT"
+          fi
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+      # PR 브랜치에 있는 코드가 아니라 늘 main의 도구를 쓴다.
       - uses: actions/checkout@v7
+        if: steps.open.outputs.found
         with:
           ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v7
+        if: steps.open.outputs.found
         with:
           python-version: "3.13"
           cache: pip
       - run: pip install --quiet -r requirements.txt
+        if: steps.open.outputs.found
       - name: 열린 PR에 main 합치기
+        if: steps.open.outputs.found
         env:
           GH_TOKEN: ${{ github.token }}
-          ONLY: ${{ github.event.pull_request.number }}
+          ONLY: ${{ steps.open.outputs.only }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
