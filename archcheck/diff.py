@@ -44,17 +44,18 @@ def size(item):
 
 
 def openings(model, host):
-    """(개구부 식별자, 벽에서의 범위, 설명) 목록."""
+    """(개구부 식별자, 벽에서의 범위, 건물에서의 범위, 설명) 목록."""
     result = []
     for guid in host.openings:
         opening = model.get(guid)
         if not opening.mesh or not host.body:
-            result.append((guid, None, opening.name))
+            result.append((guid, None, None, opening.name))
             continue
         low, high = opening.mesh.bounds_in(host.body.matrix)
         filling = model.get(opening.filling)
         text = f"{filling.name if filling else opening.name} {mm(high[0] - low[0])}×{mm(high[2] - low[2])}"
-        result.append((guid, tuple(np.round([low[0], low[2], high[0], high[2]], 4)), text))
+        result.append((guid, tuple(np.round([low[0], low[2], high[0], high[2]], 4)),
+                       tuple(np.round(np.r_[opening.mesh.bounds], 3).ravel()), text))
     return result
 
 
@@ -88,8 +89,13 @@ def _fields(before, after, a, b):
             elif not resized:
                 out.append(("형상", "", "모양이 바뀜"))
         delta = sum(b.body.bounds) / 2 - sum(a.body.bounds) / 2
-        moved = [f"{name} {'+' if d > 0 else '-'}{mm(abs(d))}mm"
-                 for name, d in zip(("좌우", "앞뒤", "높이"), delta) if abs(d) >= 0.0005]
+        shifts = zip(("좌우", "앞뒤", "높이"), delta)
+        if np.any(np.abs(delta) >= 0.0005) and not a.body.same_shape(b.body):
+            # 크기가 바뀐 부재는 가운데가 아니라 움직인 끝을 알려 준다.
+            ends = (("왼쪽 끝", "아래쪽 끝", "바닥"), ("오른쪽 끝", "위쪽 끝", "꼭대기"))
+            shifts = [(name, d) for names, old, new in zip(ends, a.body.bounds, b.body.bounds)
+                      for name, d in zip(names, new - old)]
+        moved = [f"{name} {'+' if d > 0 else '-'}{mm(abs(d))}mm" for name, d in shifts if abs(d) >= 0.0005]
         if moved:
             out.append(("위치", "", ", ".join(moved)))
         turn = a.body.matrix[:3, :3].T @ b.body.matrix[:3, :3]
@@ -118,9 +124,10 @@ def _fields(before, after, a, b):
 
 def _opening_fields(before, after, a, b):
     old, new = openings(before, a), openings(after, b)
-    kept = {(g, box) for g, box, _ in old} & {(g, box) for g, box, _ in new}
-    old = [(g, box, t) for g, box, t in old if (g, box) not in kept]
-    new = [(g, box, t) for g, box, t in new if (g, box) not in kept]
+    # 벽과 함께 움직였거나, 벽만 길어지고 건물에서 제자리인 개구부는 바뀐 것이 아니다.
+    places = [{(g, box) for g, *boxes, _ in side for box in boxes} for side in (old, new)]
+    kept = {g for g, _ in places[0] & places[1]}
+    old, new = ([o for o in side if o[0] not in kept] for side in (old, new))
     if not old and not new:
         return []
     left, right = (", ".join(t for *_, t in side) or "없음" for side in (old, new))

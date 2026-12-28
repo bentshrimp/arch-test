@@ -17,6 +17,22 @@ python -m archcheck --before 기준폴더 --after 수정본폴더 --out out mode
 python -m pytest -q
 ```
 
+## 에이전트로 고치기
+
+자기 에이전트에 `archedit` MCP 서버를 연결하면 이슈를 보고 모델을 고치게 할 수 있습니다. 작업 규칙은 `AGENTS.md`에 있습니다.
+
+- **Claude Code**: `pip install -r requirements.txt` 뒤 이 폴더에서 실행하면 `.mcp.json`을 읽어 연결합니다. 처음에 서버를 쓸지 묻습니다.
+- **다른 에이전트**: 이 폴더에서 `python3 -m archedit`를 실행하는 stdio MCP 서버로 등록합니다.
+
+| 도구 | 하는 일 | 함께 고치는 것 |
+| --- | --- | --- |
+| `list_objects`, `check_model` | 이름과 치수 보기, 검사 | |
+| `resize_window_or_door`, `move_window_or_door`, `add_window_or_door` | 창·문의 크기, 위치, 추가 | 벽 개구부 |
+| `move_wall` | 벽을 두께 방향으로 옮김 | 그 벽의 창·문, 이어진 벽의 길이, 방 경계, 외벽 쪽 슬래브 끝 |
+| `delete_object`, `rename_object`, `set_property` | 삭제, 이름, 속성 | 지운 창·문의 개구부 |
+
+새 오류가 생기는 수정은 저장하지 않고 이유를 돌려줍니다.
+
 ## 검사하는 것
 
 | 구분 | 내용 |
@@ -30,9 +46,11 @@ python -m pytest -q
 - 간섭 검사는 형상을 여러 높이에서 수평으로 잘라 비교합니다. 기운 부재는 겹친 깊이가 대략값입니다.
 - 서로 연결된 벽끼리의 겹침은 모서리 이음으로 보고 넘어갑니다.
 - 재료의 상세 값, 일정, 비용처럼 객체에 바로 붙지 않은 정보의 변경은 따로 보여 주지 않습니다.
+- 편집 도구는 직육면체 벽과 직사각형 방, 여닫이문과 한 짝·두 짝 창만 다룹니다. 유형의 모양을 함께 쓰는 창(Revit에서 내보낸 모델에 흔함)은 크기를 바꾸지 못합니다. 크기를 바꾼 창·문은 모양을 새로 그립니다.
 - 작은 견본 주택으로만 확인했습니다. 큰 실무 모델의 속도와 정확도는 확인하지 않았습니다.
 
 ## 폴더
 
 - `models/house.ifc`: 견본 주택. `tools/make_sample.py`로 만들었습니다.
+- `archedit/`: 에이전트용 편집 도구.
 - `archcheck/`: 검사기와 비교 화면. `assets/three.js`는 [three.js](https://threejs.org) 0.188.0(MIT)을 묶은 파일입니다.

@@ -34,7 +34,7 @@ dt{color:var(--soft)}dd{margin:0}dd s{color:var(--soft);margin-right:8px;text-de
 #plan .ghost g{display:none}
 #plan .ghost g.modified,#plan .ghost g.removed{display:inline}
 #plan .ghost path{fill:none!important;stroke:var(--removed)!important;stroke-width:2!important;stroke-dasharray:6 4}
-#plan .ghost text{display:none}
+#plan .ghost text,#plan .ghost g.room{display:none!important}
 #plan .picked path{stroke:#1668a8!important;stroke-width:2.5!important}
 .tools{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;pointer-events:none}
 .tools>*{pointer-events:auto}

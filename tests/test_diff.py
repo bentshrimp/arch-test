@@ -54,3 +54,14 @@ def test_property_change_without_geometry_change(base, house):
 def test_storey_change_is_not_lost(base, house):
     named(house, "1층").Elevation = 100.0
     assert changes(base, house)["1층"].status == "modified"
+
+
+def test_wall_extended_at_its_start_names_the_moved_end_only(base, house_path, tmp_path):
+    import shutil
+
+    from archedit.edit import move_wall
+    path = shutil.copy(house_path, tmp_path / "house.ifc")
+    move_wall(path, "거실 칸막이벽", "왼쪽", 440)
+    found = {c.name: c for c in compare(base, Model.open(str(path)))}["침실 칸막이벽"]
+    assert ("위치", "", "왼쪽 끝 -440mm") in found.fields
+    assert "개구부" not in [name for name, *_ in found.fields]  # 문은 건물에서 제자리다

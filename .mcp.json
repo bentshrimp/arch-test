@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "archedit": { "command": "python3", "args": ["-m", "archedit"] }
+  }
+}
