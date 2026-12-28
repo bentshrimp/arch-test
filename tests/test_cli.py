@@ -1,11 +1,11 @@
 import json
 import re
 
-from archcheck.cli import main
-from conftest import ROOT
-from edits import named, resize_window
+import ifcopenshell
+import pytest
 
-HOUSE = ROOT / "models" / "house.ifc"
+from archcheck.cli import main
+from edits import named, resize_window
 
 
 def tree(tmp_path, side, f=None):
@@ -27,22 +27,22 @@ def data(html):
     return json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S)[1])
 
 
-def fresh():
-    import ifcopenshell
-    return ifcopenshell.open(HOUSE)
+@pytest.fixture
+def original(house_path):
+    return ifcopenshell.open(house_path)
 
 
-def test_good_change_passes(tmp_path, house):
+def test_good_change_passes(tmp_path, house, original):
     resize_window(house, "거실 창", 1800)
-    code, md, html = compare(tmp_path, fresh(), house)
+    code, md, html = compare(tmp_path, original, house)
     assert code == 0
     assert "수정 1" in md and "1,500mm" in md and "1,800mm" in md and "새 문제 없음" in md
     assert {c["name"] for c in data(html)["models"][0]["changes"]} == {"거실 창", "남측 외벽"}
 
 
-def test_bad_change_fails(tmp_path, house):
+def test_bad_change_fails(tmp_path, house, original):
     resize_window(house, "거실 창", 1800, opening=False)
-    code, md, _ = compare(tmp_path, fresh(), house)
+    code, md, _ = compare(tmp_path, original, house)
     assert code == 1
     assert "새 문제 1" in md
 
@@ -70,13 +70,13 @@ def test_unreadable_file_fails(tmp_path):
     assert "읽을 수 없" in (out / "summary.md").read_text()
 
 
-def test_model_names_cannot_inject_markup(tmp_path, house):
+def test_model_names_cannot_inject_markup(tmp_path, house, original):
     named(house, "거실 창").Name = "</script><img src=x> @someone | `x`"
-    _, md, html = compare(tmp_path, fresh(), house)
+    _, md, html = compare(tmp_path, original, house)
     assert "<img" not in md and "@someone" not in md and "| `x`" not in md
     assert "</script><img" not in html
 
 
-def test_quotes_in_messages_stay_readable(tmp_path, house):
+def test_quotes_in_messages_stay_readable(tmp_path, house, original):
     resize_window(house, "거실 창", 1800, opening=False)
-    assert "창 '거실 창'" in compare(tmp_path, fresh(), house)[1]
+    assert "창 '거실 창'" in compare(tmp_path, original, house)[1]
