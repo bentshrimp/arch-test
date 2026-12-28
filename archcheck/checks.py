@@ -123,9 +123,10 @@ def hosted_openings(model):
                 if not wall.body:
                     continue
                 wall_low, wall_high = wall.body.bounds_in(host.body.matrix)
-                if np.all((np.minimum(high, wall_high) - np.maximum(low, wall_low))[[0, 2]] > TOUCH):
+                shared = np.minimum(high, wall_high) - np.maximum(low, wall_low)
+                if np.all(shared[[0, 2]] > TOUCH):
                     yield Issue("opening_at_junction", "error", f"{shown.label}의 개구부가 {wall.label}이(가) "
-                                f"{host.label}에 붙는 자리를 가로지릅니다.", tuple(sorted((guid, wall.guid))))
+                                f"{host.label}에 붙는 자리와 {length(shared[0])} 겹칩니다.", tuple(sorted((guid, wall.guid))))
 
 
 def _middle_section(item):
