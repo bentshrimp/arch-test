@@ -2,6 +2,7 @@ name: 검사기 시험
 
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 

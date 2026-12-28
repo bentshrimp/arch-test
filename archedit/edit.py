@@ -29,7 +29,7 @@ class EditError(Exception):
 
 # 저장과 검사
 
-def _open(path):
+def open_ifc(path):
     try:
         return ifcopenshell.open(str(path))
     except Exception as error:
@@ -38,8 +38,8 @@ def _open(path):
 
 def _apply(path, change, preview=False):
     """change(편집기)를 적용하고, 새 오류가 없을 때만 저장한 뒤 바뀐 점을 글로 돌려준다."""
-    before = Model(_open(path))
-    editor = _Editor(_open(path))
+    before = Model(open_ifc(path))
+    editor = Editor(open_ifc(path))
     change(editor)
     after = Model(editor.file)
     issues = [i for i in compare_issues(check(before), check(after)) if i.state == "new"]
@@ -50,7 +50,7 @@ def _apply(path, change, preview=False):
     if not changes:
         return "바뀐 것이 없습니다. 이미 요청한 상태입니다."
     if not preview:
-        _save(editor.file, path)
+        save_ifc(editor.file, path)
     lines = ["저장하지 않은 미리보기입니다. 바뀔 객체:" if preview else "저장했습니다. 바뀐 객체:"]
     for c in changes:
         fields = "; ".join(f"{n} {a} → {b}" if a else f"{n} {b}" for n, a, b in c.fields)
@@ -62,7 +62,7 @@ def _apply(path, change, preview=False):
     return "\n".join(lines)
 
 
-def _save(file, path):
+def save_ifc(file, path):
     # 쓰다가 멈춰도 원본이 반쯤 잘린 채 남지 않게 한다.
     handle, name = tempfile.mkstemp(suffix=".ifc", dir=Path(path).parent)
     os.close(handle)
@@ -75,7 +75,7 @@ def _save(file, path):
         raise
 
 
-class _Editor:
+class Editor:
     def __init__(self, file):
         self.file = file
         self.model = Model(file)
@@ -475,7 +475,7 @@ def _span(item):
 
 
 def list_objects(path):
-    model = Model(_open(path))
+    model = Model(open_ifc(path))
     out = ["길이는 mm. 평면도에서 가로는 오른쪽, 세로는 위쪽으로 커진다. '시작에서'는 벽의 시작점에서 잰 거리다."]
     groups = {"벽": WALLS, "창과 문": FILLINGS, "방": ("IfcSpace",)}
     for title, classes in groups.items():
@@ -509,5 +509,5 @@ def list_objects(path):
 
 
 def check_model(path):
-    issues = check(Model(_open(path)))
+    issues = check(Model(open_ifc(path)))
     return "\n".join(f"- {'오류' if i.severity == 'error' else '알림'}: {i.message}" for i in issues) or "문제를 찾지 못했습니다."

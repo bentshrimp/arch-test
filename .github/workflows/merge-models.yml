@@ -1,0 +1,43 @@
+name: 모델 합치기
+
+# GitHub의 병합은 IFC를 글자로 합쳐서, 서로 다른 창을 고친 PR끼리도 충돌한다.
+# main이나 PR이 바뀔 때마다 객체 단위로 먼저 합쳐 PR 브랜치에 올려 둔다.
+on:
+  push:
+    branches: [main]
+  # 충돌한 PR에서는 pull_request가 돌지 않는다. pull_request_target은 main의 코드로 돌고, PR의 코드는 실행하지 않는다.
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: merge-models-${{ github.event.pull_request.number || 'main' }}
+
+jobs:
+  merge:
+    name: 객체 단위로 합치기
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install --quiet -r requirements.txt
+      - name: 열린 PR에 main 합치기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          .github/scripts/merge-models.sh
