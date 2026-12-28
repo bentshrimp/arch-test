@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>건축 모델 비교</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="title"><h1 id="path"></h1><select id="models" aria-label="파일 고르기" hidden></select><p id="summary"></p></div>
+  <div class="modes" role="group" aria-label="보기">
+    <button type="button" data-mode="before">변경 전</button>
+    <button type="button" data-mode="after">변경 후</button>
+    <button type="button" data-mode="both">겹쳐 보기</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <section id="issues"></section>
+    <section id="changes"></section>
+  </aside>
+  <section class="view" aria-label="3D 모델">
+    <div id="model"></div>
+    <div class="tools">
+      <label id="roof"><input type="checkbox"> 지붕 보기</label>
+      <button type="button" id="home">전체 보기</button>
+    </div>
+  </section>
+  <section class="view" aria-label="평면도">
+    <div id="plan"></div>
+    <div class="tools"><select id="storeys" aria-label="층 고르기"></select>
+    <ul class="legend"><li class="modified">수정</li><li class="affected">영향받음</li><li class="added">추가</li><li class="removed">삭제·이전 위치</li></ul></div>
+  </section>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*THREE*/</script>
+<script>/*VIEWER*/</script>
+</body>
+</html>

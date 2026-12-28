@@ -1,0 +1,80 @@
+name: 건축 모델 검사
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: model-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 모델 비교와 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # PR을 main에 병합한 결과를 받는다. HEAD^1이 병합 전 main이다.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: 바뀐 IFC 찾기
+        id: files
+        run: |
+          git -c core.quotePath=false diff --name-only --no-renames -z HEAD^1 HEAD -- '*.ifc' '*.IFC' > "$RUNNER_TEMP/files"
+          if [ -s "$RUNNER_TEMP/files" ]; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-python@v7
+        if: steps.files.outputs.any
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: 비교하고 검사하기
+        id: check
+        if: steps.files.outputs.any
+        run: |
+          pip install --quiet -r requirements.txt
+          git worktree add --quiet "$RUNNER_TEMP/base" HEAD^1
+          code=0
+          xargs -0 python -m archcheck --before "$RUNNER_TEMP/base" --after . --out out -- < "$RUNNER_TEMP/files" || code=$?
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: 비교 화면 올리기
+        id: report
+        if: steps.check.outputs.code
+        uses: actions/upload-artifact@v7
+        with:
+          path: out/report.html
+          archive: false
+
+      # 다른 저장소에서 온 PR은 댓글을 쓸 권한이 없다. 결과는 실행 요약에서 볼 수 있다.
+      - name: PR에 댓글 달기
+        if: steps.check.outputs.code && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ steps.report.outputs.artifact-url }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+        run: |
+          {
+            echo '<!-- archcheck -->'
+            cat out/summary.md
+            echo
+            echo "**[3D와 평면도로 비교하기]($REPORT)** (GitHub에 로그인한 상태에서 열립니다)"
+          } > comment.md
+          id=$(gh api "$COMMENTS" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- archcheck -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh api "$COMMENTS" -F body=@comment.md --silent
+          fi
+
+      - name: 새 오류가 있으면 실패
+        if: steps.check.outputs.code && steps.check.outputs.code != '0'
+        run: exit 1
