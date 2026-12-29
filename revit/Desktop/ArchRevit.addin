@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Name>ArchRevit</Name>
+    <Assembly>.\ArchRevit\ArchRevit.Desktop.dll</Assembly>
+    <AddInId>c7f0a5d2-3f0e-4d5e-8a64-1c1b2a9d6e30</AddInId>
+    <FullClassName>ArchRevit.ApplyCommand</FullClassName>
+    <Text>승인된 변경 적용</Text>
+    <VendorId>ArchRevit</VendorId>
+  </AddIn>
+</RevitAddIns>

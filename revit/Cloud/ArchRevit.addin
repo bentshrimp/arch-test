@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="DBApplication">
+    <Name>ArchRevit</Name>
+    <Assembly>.\ArchRevit.Cloud.dll</Assembly>
+    <AddInId>5b1f0a53-4b0e-4b0b-9d0e-0a6f3c5b7d21</AddInId>
+    <FullClassName>ArchRevit.CloudApp</FullClassName>
+    <VendorId>ArchRevit</VendorId>
+  </AddIn>
+</RevitAddIns>

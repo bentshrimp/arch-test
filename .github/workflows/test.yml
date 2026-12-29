@@ -24,3 +24,17 @@ jobs:
           cache: pip
       - run: pip install --quiet -r requirements.txt
       - run: python -m pytest -q
+  revit:
+    name: Revit 적용 프로그램
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test revit/Tests
+      - run: revit/package.sh 2027
+      - run: revit/package.sh 2026
